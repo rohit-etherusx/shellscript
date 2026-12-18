@@ -18,8 +18,9 @@ import QtQuick.Layouts
 
 // Shellscape's single bottom bar (replaces Caelestia's left bar): logo + workspaces,
 // pinned apps and open windows in the centre, tray / network / bluetooth / battery /
-// clock / power on the right. Right-click an app to pin/unpin it,
-// middle-click to open a new window.
+// clock / power on the right. Left-click an app to raise it (switching workspace if
+// needed), click it again to minimize, scroll to cycle its windows; right-click to
+// pin/unpin, middle-click to open a new window.
 Item {
     id: root
 
@@ -37,8 +38,40 @@ Item {
         return cls === entry.id.toLowerCase() || cls === (entry.startupClass ?? "").toLowerCase() || DesktopEntries.heuristicLookup(cls) === entry;
     }
 
-    function focus(toplevel: var): void {
+    // NB: not called "focus" — Item already has a focus property, which shadows a function of that name.
+    function focusWindow(toplevel: var): void {
+        if (isMinimized(toplevel))  // bring it back onto the current workspace first
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${Hyprland.activeWsId}, window = "address:0x${toplevel.address}" })`);
         Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${toplevel.address}" })`);
+    }
+
+    // "Minimize" = park the window on the special:minimized workspace (Hyprland has no real minimize).
+    function isMinimized(toplevel: var): bool {
+        return toplevel.workspace?.name === "special:minimized";
+    }
+
+    function minimize(toplevel: var): void {
+        Hyprland.dispatch(`hl.dsp.window.move({ workspace = "special:minimized", silent = true, window = "address:0x${toplevel.address}" })`);
+        Hyprland.dispatch("hl.dsp.focus({ urgent_or_last = true })");
+    }
+
+    // Taskbar click: focused window → minimize (or cycle if the app has several windows);
+    // otherwise raise a window on this workspace, else the first one (switches workspace / restores).
+    function activate(windows: list<var>): void {
+        const idx = windows.indexOf(Hyprland.activeToplevel);
+        if (idx >= 0) {
+            if (windows.length > 1)
+                focusWindow(windows[(idx + 1) % windows.length]);
+            else
+                minimize(windows[idx]);
+            return;
+        }
+        focusWindow(windows.find(w => w.workspace?.id === Hyprland.activeWsId) ?? windows[0]);
+    }
+
+    function cycle(windows: list<var>, delta: int): void {
+        const idx = windows.indexOf(Hyprland.activeToplevel);
+        focusWindow(windows[(idx + delta + windows.length) % windows.length]);
     }
 
     // Open/close a drawer (dashboard, session, ...) on the monitor this bar is on
@@ -133,9 +166,11 @@ Item {
 
                     iconSource: Quickshell.iconPath(modelData?.icon ?? "", "image-missing")  // null while desktop files reload
                     windows: root.windowsOf(modelData)
-                    onActivated: windows.length > 0 ? root.focus(windows[0]) : Apps.launch(modelData)
+                    minimized: windows.length > 0 && windows.every(w => root.isMinimized(w))
+                    onActivated: windows.length > 0 ? root.activate(windows) : Apps.launch(modelData)
                     onLaunchNew: Apps.launch(modelData)
                     onTogglePin: root.setPinned(modelData, false)
+                    onCycle: delta => root.cycle(windows, delta)
                 }
             }
 
@@ -149,8 +184,9 @@ Item {
 
                     iconSource: Icons.getAppIcon(modelData.lastIpcObject?.class ?? "", "image-missing")
                     windows: [modelData]
-                    onActivated: root.focus(modelData)
-                    onLaunchNew: root.focus(modelData)
+                    minimized: root.isMinimized(modelData)
+                    onActivated: root.activate([modelData])
+                    onLaunchNew: root.focusWindow(modelData)
                     onTogglePin: root.setPinned(DesktopEntries.heuristicLookup(modelData.lastIpcObject?.class ?? ""), true)
                 }
             }

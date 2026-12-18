@@ -31,7 +31,7 @@ Variants {
             screen: scope.modelData
             name: "drawers"
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: visibilities.launcher || visibilities.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: visibilities.launcher || visibilities.session || visibilities.overview ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
             mask: Region {
                 x: bar.implicitWidth
@@ -65,17 +65,18 @@ Variants {
             }
 
             HyprlandFocusGrab {
-                active: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled)
+                active: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || visibilities.overview
                 windows: [win]
                 onCleared: {
                     visibilities.launcher = false;
                     visibilities.session = false;
+                    visibilities.overview = false;
                 }
             }
 
             StyledRect {
                 anchors.fill: parent
-                opacity: visibilities.session && Config.session.enabled ? 0.5 : 0
+                opacity: (visibilities.session && Config.session.enabled) || visibilities.overview ? 0.5 : 0
                 color: Colours.palette.m3scrim
 
                 Behavior on opacity {
@@ -116,6 +117,7 @@ Variants {
                 property bool launcher
                 property bool dashboard
                 property bool utilities
+                property bool overview
 
                 Component.onCompleted: Visibilities.load(scope.modelData, this)
             }

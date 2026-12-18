@@ -133,6 +133,13 @@ bind("Super + F", d.window.fullscreen({ mode = "fullscreen" }))
 bind("Super + Alt + F", d.window.fullscreen({ mode = "maximized" }))  -- Fullscreen with borders
 bind("Super + Alt + Space", d.window.float({ action = "toggle" }))
 bind("Super + Q", d.window.close())
+-- Minimize: Hyprland has none, so park the window on special:minimized (the taskbar
+-- dims its icon; click it there, or use the overview, to bring it back).
+-- Two hyprctl calls instead of a Lua function: function binds fire on press and release.
+bind("Super + N", exec([[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized", silent = true })'; hyprctl dispatch 'hl.dsp.focus({ urgent_or_last = true })']]))
+bind("Super + Shift + N", d.workspace.toggle_special("minimized"))  -- Peek at / pick from minimized windows
+-- Workspace overview (also: 4-finger swipe up, see input.lua)
+bind("Super + Tab", global("overview"))
 
 -- Special workspace toggles
 bind("Ctrl + Shift + Escape", exec("shellscape toggle sysmon"))

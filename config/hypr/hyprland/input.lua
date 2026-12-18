@@ -26,3 +26,7 @@ hl.config({
 })
 
 hl.gesture({ fingers = V.workSpaceSwipeFingers, direction = "horizontal", action = "workspace" })
+-- Swipe up with the same fingers: workspace overview (Super+Tab does the same)
+hl.gesture({ fingers = V.workSpaceSwipeFingers, direction = "up", action = {
+    finish = function() hl.dispatch(hl.dsp.exec_cmd("qs -c shellscape ipc call drawers toggle overview")) end,
+} })
