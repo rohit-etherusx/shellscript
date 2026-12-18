@@ -186,7 +186,7 @@ it with another key runs that shortcut instead.
 
 | Keys | Action |
 |---|---|
-| `Super+T` | Terminal (kitty) |
+| `Super+T` | Default terminal (first entry of `~/.config/xdg-terminals.list`) |
 | `Super+B` | Browser |
 | `Super+E` | Files (Thunar) |
 | `Super+C` | Code editor (VS Code) |
@@ -296,7 +296,7 @@ part of the repo.
 |---|---|
 | **Pinned apps** | Right-click apps on the taskbar, or edit `dock.pinned` in `~/.config/shellscape/shell.json` (a list of `.desktop` file names without the extension) |
 | **Taskbar clicks** | Left: raise the app (switches workspace, restores if minimized); on the focused window: minimize, or cycle when the app has several windows. Scroll: cycle windows. Middle: new window. Right: pin / unpin |
-| **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`, `V.terminal = "foot"` |
+| **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`. For the terminal, put its `.desktop` name first in `~/.config/xdg-terminals.list` (e.g. `org.gnome.Ptyxis.desktop:new-window`; the `:new-window` makes Ptyxis open a window instead of a tab), or pin one with `V.terminal = "foot"` |
 | **Keyboard layout** | `V.kbLayout = "de"` (and `V.kbVariant`) in the same file |
 | **Night light** | It warms the screen after sunset. Turn it off with `V.nightLight = false` in the same file |
 | **Gaps, blur, rounding, opacity, cursor** | Copy the variable from [`config/hypr/variables.lua`](config/hypr/variables.lua) into `hypr-vars.lua` and change it |

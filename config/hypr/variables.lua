@@ -4,7 +4,9 @@
 --   V.kbLayout = "de"
 V = {
     -- Apps
-    terminal     = "kitty",  -- Shellscape keeps kitty+zsh; foot+fish are installed too
+    -- Super+T opens the system default terminal: first entry of ~/.config/xdg-terminals.list
+    -- (e.g. org.gnome.Ptyxis.desktop:new-window or kitty.desktop). Set a program name here to pin one instead.
+    terminal     = "xdg-terminal-exec",
     browser      = "firefox",
     editor       = "code",
     fileExplorer = "thunar",
