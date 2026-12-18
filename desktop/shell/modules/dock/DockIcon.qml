@@ -6,15 +6,18 @@ import QtQuick
 import QtQuick.Layouts
 
 // One dock entry: icon and a dot per open window (max 3).
+// Left click: focus / minimize / cycle (see Dock.activate). Scroll: cycle windows.
 Item {
     id: root
 
     property string iconSource
     property list<var> windows
+    property bool minimized  // every window is parked on special:minimized
 
     signal activated
     signal launchNew
     signal togglePin
+    signal cycle(int delta)
 
     implicitWidth: Config.dock.iconSize + Appearance.padding.small * 2
     implicitHeight: Config.dock.height
@@ -37,6 +40,7 @@ Item {
                 else
                     root.activated();
             }
+            onWheel: event => root.windows.length > 1 && root.cycle(event.angleDelta.y > 0 ? -1 : 1)
         }
     }
 
@@ -48,10 +52,16 @@ Item {
         implicitSize: Config.dock.iconSize
         source: root.iconSource
         scale: hover.containsMouse ? 1.12 : 1
+        opacity: root.minimized ? 0.4 : 1
 
         Behavior on scale {
             NumberAnimation {
                 duration: Appearance.anim.durations.small
+            }
+        }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Appearance.anim.durations.normal
             }
         }
     }
@@ -77,7 +87,7 @@ Item {
                 implicitWidth: 5
                 implicitHeight: 5
                 radius: 3
-                color: Colours.palette.m3primary
+                color: root.minimized ? Colours.palette.m3outline : Colours.palette.m3primary
             }
         }
     }

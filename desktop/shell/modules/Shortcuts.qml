@@ -25,6 +25,15 @@ Scope {
     }
 
     CustomShortcut {
+        name: "overview"
+        description: "Toggle workspace overview"
+        onPressed: {
+            const visibilities = Visibilities.getForActive();
+            visibilities.overview = !visibilities.overview;
+        }
+    }
+
+    CustomShortcut {
         name: "session"
         description: "Toggle session menu"
         onPressed: {

@@ -6,6 +6,7 @@ import qs.modules.launcher as Launcher
 import qs.modules.dashboard as Dashboard
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities as Utilities
+import qs.modules.overview as Overview
 import Quickshell
 import QtQuick
 
@@ -23,6 +24,7 @@ Item {
     readonly property Dashboard.Wrapper dashboard: dashboard
     readonly property BarPopouts.Wrapper popouts: popouts
     readonly property Utilities.Wrapper utilities: utilities
+    readonly property Overview.Wrapper overview: overview
 
     anchors.fill: parent
     anchors.margins: Config.border.thickness
@@ -95,6 +97,14 @@ Item {
                 return off + diff;
             return Math.max(off, 0);
         }
+    }
+
+    Overview.Wrapper {
+        id: overview
+
+        visibilities: root.visibilities
+
+        anchors.centerIn: parent
     }
 
     Utilities.Wrapper {

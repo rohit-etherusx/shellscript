@@ -70,7 +70,8 @@ The terminal setup on KDE Plasma:
 
 | | |
 |---|---|
-| **Taskbar** | One bar at the bottom: Fedora logo and workspaces on the left, pinned apps and open windows in the middle, tray, Wi-Fi, Bluetooth, battery, clock and power on the right |
+| **Taskbar** | One bar at the bottom: Fedora logo and workspaces on the left, pinned apps and open windows in the middle, tray, Wi-Fi, Bluetooth, battery, clock and power on the right. Click an app to raise it from any workspace, click again to minimize, scroll to cycle its windows |
+| **Overview** | `Super+Tab` or a 4-finger swipe up shows every workspace with its windows: click to switch, drag a window onto another workspace to move it |
 | **Launcher** | Tap Super, type to find apps. Also does calculations, wallpapers, colour schemes, light/dark mode and power actions |
 | **Dashboard** | Weather, calendar, system info, CPU/RAM/storage meters and a media player |
 | **Desktop** | Notifications, volume/brightness pop-ups, lock screen, power menu, screenshots and screen recording, clipboard history, emoji picker, colour picker |
@@ -185,7 +186,7 @@ it with another key runs that shortcut instead.
 
 | Keys | Action |
 |---|---|
-| `Super+T` | Terminal (kitty) |
+| `Super+T` | Default terminal (first entry of `~/.config/xdg-terminals.list`) |
 | `Super+B` | Browser |
 | `Super+E` | Files (Thunar) |
 | `Super+C` | Code editor (VS Code) |
@@ -198,6 +199,8 @@ it with another key runs that shortcut instead.
 | Keys | Action |
 |---|---|
 | `Super+Q` | Close window |
+| `Super+N` | Minimize (hides the window; click its taskbar icon to bring it back) |
+| `Super+Shift+N` | Show / hide all minimized windows |
 | `Super+F` | Fullscreen |
 | `Super+Alt+F` | Maximise (keeps the taskbar and gaps) |
 | `Super+Alt+Space` | Toggle floating / tiled |
@@ -215,6 +218,7 @@ it with another key runs that shortcut instead.
 
 | Keys | Action |
 |---|---|
+| `Super+Tab`, or swipe up with 4 fingers | Workspace overview: click a workspace to switch, drag a window between workspaces to move it |
 | `Super+1` … `Super+0` | Go to workspace 1–10 |
 | `Super+Alt+1` … `Super+Alt+0` | Send window to workspace 1–10 |
 | `Ctrl+Super+Left/Right`, or `Super`+scroll | Previous / next workspace |
@@ -291,7 +295,8 @@ part of the repo.
 | To change | Do this |
 |---|---|
 | **Pinned apps** | Right-click apps on the taskbar, or edit `dock.pinned` in `~/.config/shellscape/shell.json` (a list of `.desktop` file names without the extension) |
-| **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`, `V.terminal = "foot"` |
+| **Taskbar clicks** | Left: raise the app (switches workspace, restores if minimized); on the focused window: minimize, or cycle when the app has several windows. Scroll: cycle windows. Middle: new window. Right: pin / unpin |
+| **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`. For the terminal, put its `.desktop` name first in `~/.config/xdg-terminals.list` (e.g. `org.gnome.Ptyxis.desktop:new-window`; the `:new-window` makes Ptyxis open a window instead of a tab), or pin one with `V.terminal = "foot"` |
 | **Keyboard layout** | `V.kbLayout = "de"` (and `V.kbVariant`) in the same file |
 | **Night light** | It warms the screen after sunset. Turn it off with `V.nightLight = false` in the same file |
 | **Gaps, blur, rounding, opacity, cursor** | Copy the variable from [`config/hypr/variables.lua`](config/hypr/variables.lua) into `hypr-vars.lua` and change it |
