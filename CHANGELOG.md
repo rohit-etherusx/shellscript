@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.5.0 — 2026-12-20
+## v2.1.0 — 2026-12-20
 
 The taskbar release. Shellscape's bottom bar now does everything a desktop taskbar is
 expected to do, the old left bar is gone for good, and Wi-Fi can be managed from
