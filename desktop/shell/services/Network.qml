@@ -28,9 +28,23 @@ Singleton {
         rescanProc.running = true;
     }
 
+    // SSID being connected to (for the spinner) and the last nmcli error, if any
+    property string connecting
+    property string lastError
+
+    // nmcli reuses a saved profile when there is one; a password is only needed for a
+    // new secured network. "Secrets were required" in lastError means: ask for one.
+    // The password travels in nmcli's argv (visible in /proc while it runs); fine on a
+    // single-user laptop, which is what Shellscape targets.
     function connectToNetwork(ssid: string, password: string): void {
-        // TODO: Implement password
-        connectProc.exec(["nmcli", "conn", "up", ssid]);
+        if (connectProc.running)
+            return;
+        connecting = ssid;
+        lastError = "";
+        const cmd = ["nmcli", "dev", "wifi", "connect", ssid];
+        if (password)
+            cmd.push("password", password);
+        connectProc.exec(cmd);
     }
 
     function disconnectFromNetwork(): void {
@@ -92,7 +106,15 @@ Singleton {
             onRead: getNetworks.running = true
         }
         stderr: StdioCollector {
-            onStreamFinished: console.warn("Network connection error:", text)
+            onStreamFinished: {
+                if (text.trim())
+                    console.warn("Network connection error:", text);
+                root.lastError = text.trim().replace(/^Error: /, "");
+            }
+        }
+        onExited: {
+            root.connecting = "";
+            getNetworks.running = true;
         }
     }
 

@@ -73,9 +73,6 @@ CustomMouseArea {
 
             if (!popouts.currentName.startsWith("traymenu"))
                 popouts.hasCurrent = false;
-
-            if (Config.bar.showOnHover)
-                bar.isHovered = false;
         }
     }
 
@@ -85,19 +82,6 @@ CustomMouseArea {
 
         const x = event.x;
         const y = event.y;
-
-        // Show bar in non-exclusive mode on hover
-        if (!visibilities.bar && Config.bar.showOnHover && x < bar.implicitWidth)
-            bar.isHovered = true;
-
-        // Show/hide bar on drag
-        if (pressed && dragStart.x < bar.implicitWidth) {
-            const dragX = x - dragStart.x;
-            if (dragX > Config.bar.dragThreshold)
-                visibilities.bar = true;
-            else if (dragX < -Config.bar.dragThreshold)
-                visibilities.bar = false;
-        }
 
         // Show osd on hover
         const showOsd = inRightPanel(panels.osd, x, y);

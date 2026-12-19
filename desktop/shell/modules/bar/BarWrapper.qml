@@ -14,9 +14,10 @@ Item {
 
     readonly property int padding: Math.max(Appearance.padding.smaller, Config.border.thickness)
     readonly property int contentWidth: Config.bar.sizes.innerWidth + padding * 2
-    readonly property int exclusiveZone: Config.bar.persistent || visibilities.bar ? contentWidth : Config.border.thickness
-    readonly property bool shouldBeVisible: Config.bar.persistent || visibilities.bar || isHovered
-    property bool isHovered
+    // Shellscape: the left bar is removed (the bottom taskbar replaced it). This wrapper
+    // only survives because the frame, popouts and panels are laid out relative to it.
+    readonly property int exclusiveZone: Config.border.thickness
+    readonly property bool shouldBeVisible: false
 
     function checkPopout(y: real): void {
         content.item?.checkPopout(y);
