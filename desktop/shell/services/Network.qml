@@ -34,7 +34,11 @@ Singleton {
 
     // nmcli reuses a saved profile when there is one; a password is only needed for a
     // new secured network. "Secrets were required" in lastError means: ask for one.
+    // The password travels in nmcli's argv (visible in /proc while it runs); fine on a
+    // single-user laptop, which is what Shellscape targets.
     function connectToNetwork(ssid: string, password: string): void {
+        if (connectProc.running)
+            return;
         connecting = ssid;
         lastError = "";
         const cmd = ["nmcli", "dev", "wifi", "connect", ssid];

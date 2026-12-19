@@ -52,16 +52,26 @@ Item {
         radius: Appearance.rounding.normal
         color: root.windows.some(w => w === Hyprland.activeToplevel) ? Colours.layer(Colours.palette.m3surfaceContainerHighest, 2) : "transparent"
 
-        // Attention: pulse the pill until the window gets focus
-        SequentialAnimation on color {
-            running: root.urgent
-            loops: Animation.Infinite
-            alwaysRunToEnd: true
-            ColorAnimation { to: Colours.palette.m3tertiaryContainer; duration: 500 }
-            ColorAnimation { to: "transparent"; duration: 500 }
+        // Attention: pulse an overlay until the window gets focus (an animation on
+        // pill.color itself would replace the focus-highlight binding above)
+        StyledRect {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Colours.palette.m3tertiaryContainer
+            opacity: 0
+
+            SequentialAnimation on opacity {
+                running: root.urgent
+                loops: Animation.Infinite
+                alwaysRunToEnd: true
+                NumberAnimation { to: 1; duration: 500 }
+                NumberAnimation { to: 0; duration: 500 }
+            }
         }
 
         StateLayer {
+            id: layer
+
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
             function onClicked(event): void {
                 if (root.dragging) {
@@ -75,7 +85,6 @@ Item {
                 else
                     root.activated();
             }
-            onPressed: event => root.pressPos = Qt.point(event.x, event.y)
             onPositionChanged: event => {
                 if (root.draggable && pressed && (event.buttons & Qt.LeftButton) && Math.abs(event.x - root.pressPos.x) > 12)
                     root.dragging = true;
@@ -83,12 +92,24 @@ Item {
             onReleased: event => {
                 if (!root.dragging)
                     return;
-                root.dropped(mapToItem(null, event.x, event.y));
-                // `clicked` fires right after `released` when the pointer is still inside;
-                // otherwise clear the flag ourselves.
-                Qt.callLater(() => root.dragging = false);
+                const pos = mapToItem(null, event.x, event.y);
+                // Deferred: the drop reorders the pinned list, which rebuilds this very item.
+                // `clicked` fires right after `released` while the pointer is still inside
+                // and sees dragging === true; the deferred reset covers a release outside.
+                Qt.callLater(() => {
+                    root.dragging = false;
+                    root.dropped(pos);
+                });
             }
             onWheel: event => root.windows.length > 1 && root.cycle(event.angleDelta.y > 0 ? -1 : 1)
+        }
+
+        // Not an onPressed on the StateLayer instance: that would sit beside its own ripple handler
+        Connections {
+            target: layer
+            function onPressed(event): void {
+                root.pressPos = Qt.point(event.x, event.y);
+            }
         }
     }
 

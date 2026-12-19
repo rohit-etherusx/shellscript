@@ -32,9 +32,11 @@ Item {
         target: Network
 
         function onLastErrorChanged(): void {
-            // Wrong / missing password: open the field for the network that just failed
-            if (Network.lastError.includes("Secrets were required") || Network.lastError.includes("password"))
-                root.askingFor = lastTried;
+            // A secured network failed (missing or wrong key, handshake, ...): open the
+            // password field for it. nmcli's wording varies, so any failure counts.
+            const failed = root.sorted.find(n => n.ssid === root.lastTried);
+            if (Network.lastError !== "" && failed?.isSecure)
+                root.askingFor = root.lastTried;
         }
     }
     property string lastTried
@@ -133,7 +135,7 @@ Item {
                 color: modelData.active ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainer
 
                 StateLayer {
-                    disabled: row.connecting
+                    disabled: Network.connecting !== ""
                     function onClicked(): void {
                         if (row.modelData.active)
                             return;
