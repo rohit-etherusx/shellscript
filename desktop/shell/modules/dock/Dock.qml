@@ -165,6 +165,7 @@ Item {
                     required property DesktopEntry modelData
 
                     iconSource: Quickshell.iconPath(modelData?.icon ?? "", "image-missing")  // null while desktop files reload
+                    label: modelData?.name ?? ""
                     windows: root.windowsOf(modelData)
                     minimized: windows.length > 0 && windows.every(w => root.isMinimized(w))
                     onActivated: windows.length > 0 ? root.activate(windows) : Apps.launch(modelData)
@@ -183,6 +184,7 @@ Item {
                     required property var modelData
 
                     iconSource: Icons.getAppIcon(modelData.lastIpcObject?.class ?? "", "image-missing")
+                    label: DesktopEntries.heuristicLookup(modelData.lastIpcObject?.class ?? "")?.name ?? modelData.lastIpcObject?.class ?? ""
                     windows: [modelData]
                     minimized: root.isMinimized(modelData)
                     onActivated: root.activate([modelData])

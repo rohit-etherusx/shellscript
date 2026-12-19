@@ -5,7 +5,8 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
-// One dock entry: icon and a dot per open window (max 3).
+// One dock entry: icon and a dot per open window (max 3). Running apps expand
+// to show their name next to the icon, like a classic taskbar button.
 // Left click: focus / minimize / cycle (see Dock.activate). Scroll: cycle windows.
 Item {
     id: root
@@ -13,15 +14,25 @@ Item {
     property string iconSource
     property list<var> windows
     property bool minimized  // every window is parked on special:minimized
+    property string label
+    readonly property bool expanded: windows.length > 0 && label !== ""
 
     signal activated
     signal launchNew
     signal togglePin
     signal cycle(int delta)
 
-    implicitWidth: Config.dock.iconSize + Appearance.padding.small * 2
+    implicitWidth: Config.dock.iconSize + Appearance.padding.small * 2 + (expanded ? name.width + Appearance.spacing.small + Appearance.padding.small : 0)
     implicitHeight: Config.dock.height
     Layout.alignment: Qt.AlignVCenter
+
+    Behavior on implicitWidth {
+        NumberAnimation {
+            duration: Appearance.anim.durations.normal
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.anim.curves.standard
+        }
+    }
 
     StyledRect {
         anchors.fill: parent
@@ -47,7 +58,9 @@ Item {
     IconImage {
         id: icon
 
-        anchors.centerIn: parent
+        anchors.left: parent.left
+        anchors.leftMargin: Appearance.padding.small
+        anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -2
         implicitSize: Config.dock.iconSize
         source: root.iconSource
@@ -66,6 +79,20 @@ Item {
         }
     }
 
+    StyledText {
+        id: name
+
+        anchors.left: icon.right
+        anchors.leftMargin: Appearance.spacing.small
+        anchors.verticalCenter: icon.verticalCenter
+        visible: root.expanded
+        width: Math.min(implicitWidth, Config.dock.labelWidth)
+        text: root.label
+        elide: Text.ElideRight
+        font.pointSize: Appearance.font.size.small
+        color: root.minimized ? Colours.palette.m3outline : Colours.palette.m3onSurface
+    }
+
     MouseArea {
         id: hover
 
@@ -75,7 +102,7 @@ Item {
     }
 
     Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenter: icon.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 2
         spacing: 3

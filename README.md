@@ -70,7 +70,7 @@ The terminal setup on KDE Plasma:
 
 | | |
 |---|---|
-| **Taskbar** | One bar at the bottom: Fedora logo and workspaces on the left, pinned apps and open windows in the middle, tray, Wi-Fi, Bluetooth, battery, clock and power on the right. Click an app to raise it from any workspace, click again to minimize, scroll to cycle its windows |
+| **Taskbar** | One bar at the bottom: Fedora logo and workspaces on the left, pinned apps and open windows in the middle (running apps expand to show their name), tray, Wi-Fi, Bluetooth, battery, clock and power on the right. Click an app to raise it from any workspace, click again to minimize, scroll to cycle its windows |
 | **Overview** | `Super+Tab` or a 4-finger swipe up shows every workspace with its windows: click to switch, drag a window onto another workspace to move it |
 | **Launcher** | Tap Super, type to find apps. Also does calculations, wallpapers, colour schemes, light/dark mode and power actions |
 | **Dashboard** | Weather, calendar, system info, CPU/RAM/storage meters and a media player |
@@ -153,7 +153,7 @@ in the middle of the taskbar.
 - **Right-click** pins an app to the taskbar, or unpins it.
 - **Click a workspace dot** to switch workspace.
 - **Click the Fedora logo or the clock** to open the dashboard.
-- **Click Wi-Fi or Bluetooth** for those settings.
+- **Click Wi-Fi or Bluetooth** for those settings. The Wi-Fi page lists networks; click one to connect (it asks for the password when needed), use the switch to turn Wi-Fi off, the arrow to rescan.
 - **Click the power icon** for lock, log out, restart and shut down.
 
 **Change the wallpaper.** Tap Super, type **`>wallpaper`** followed by a
@@ -449,7 +449,7 @@ Changes on top of upstream:
 - **Hyprland 0.57.** It replaced the old config format with Lua and changed its
   command syntax. The whole Hyprland config is rewritten in Lua, and the shell
   and the `shellscape` command use the new commands.
-- **One bottom taskbar** with pinned apps, replacing Caelestia's left bar.
+- **One bottom taskbar** with pinned apps. Caelestia's left bar is removed (it can no longer be dragged out from the left edge).
 - **Fedora packaging.** Hyprland, Quickshell and starship come from Fedora COPR
   repositories; app2unit and the shell's audio and idle helpers are built from source.
 - **Session fixes.** The desktop portal and polkit agent start from either login entry.
