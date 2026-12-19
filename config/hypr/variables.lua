@@ -37,8 +37,8 @@ V = {
     -- Gaps
     workspaceGaps       = 20,
     windowGapsIn        = 5,
-    windowGapsOut       = 10,
-    singleWindowGapsOut = 10,
+    windowGapsOut       = 9,
+    singleWindowGapsOut = 9,
 
     -- Window styling
     windowOpacity    = 0.95,

@@ -10,6 +10,8 @@ import qs.components.effects
 import qs.modules.controlcenter
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Wayland
+import Quickshell.Hyprland as HL
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
@@ -18,9 +20,10 @@ import QtQuick.Layouts
 
 // Shellscape's single bottom bar (replaces Caelestia's left bar): logo + workspaces,
 // pinned apps and open windows in the centre, tray / network / bluetooth / battery /
-// clock / power on the right. Left-click an app to raise it (switching workspace if
-// needed), click it again to minimize, scroll to cycle its windows; right-click to
-// pin/unpin, middle-click to open a new window.
+// clock / power / show-desktop on the right. Left-click an app to raise it (switching
+// workspace if needed), click it again to minimize, scroll to cycle its windows;
+// right-click for a menu, middle-click to open a new window, hover for previews,
+// drag a pinned app left/right to reorder it.
 Item {
     id: root
 
@@ -55,6 +58,10 @@ Item {
         Hyprland.dispatch("hl.dsp.focus({ urgent_or_last = true })");
     }
 
+    function closeWindow(toplevel: var): void {
+        Hyprland.dispatch(`hl.dsp.window.close({ window = "address:0x${toplevel.address}" })`);
+    }
+
     // Taskbar click: focused window → minimize (or cycle if the app has several windows);
     // otherwise raise a window on this workspace, else the first one (switches workspace / restores).
     function activate(windows: list<var>): void {
@@ -87,6 +94,42 @@ Item {
         Config.save();
     }
 
+    // Drop of a dragged pinned app: slot it in before the first pinned icon whose centre
+    // is right of the pointer (the dragged icon itself is skipped).
+    function reorderPinned(entry: DesktopEntry, windowPos: point): void {
+        const x = pinnedRow.mapFromItem(null, windowPos.x, windowPos.y).x;
+        const icons = [];
+        for (let i = 0; i < pinnedRow.children.length; i++) {
+            const c = pinnedRow.children[i];
+            if (c.pinnedEntry && c.pinnedEntry !== entry)
+                icons.push(c);
+        }
+        const after = icons.find(c => x < c.x + c.width / 2);
+        const ids = Config.dock.pinned.filter(id => id !== entry.id);
+        const at = after ? ids.indexOf(after.pinnedEntry.id) : ids.length;
+        ids.splice(at < 0 ? ids.length : at, 0, entry.id);
+        Config.dock.pinned = ids;
+        Config.save();
+    }
+
+    // Show desktop: park every window of this workspace, click again to bring them back
+    property list<string> parkedByShowDesktop
+    function showDesktop(): void {
+        if (parkedByShowDesktop.length > 0) {
+            const back = Hyprland.toplevels.values.filter(t => parkedByShowDesktop.includes(t.address) && isMinimized(t));
+            for (const t of back)
+                Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${Hyprland.activeWsId}, silent = true, window = "address:0x${t.address}" })`);
+            if (back.length > 0)
+                Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${back[0].address}" })`);
+            parkedByShowDesktop = [];
+            return;
+        }
+        const here = Hyprland.toplevels.values.filter(t => t.workspace?.id === Hyprland.activeWsId);
+        for (const t of here)
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = "special:minimized", silent = true, window = "address:0x${t.address}" })`);
+        parkedByShowDesktop = here.map(t => t.address);
+    }
+
     // Looked up in applications.values (not byId) so the list re-evaluates once the
     // desktop entries finish loading after shell start.
     readonly property list<var> pinnedEntries: {
@@ -96,6 +139,219 @@ Item {
     // Windows that close before Hyprland reports their class (e.g. test runners opening and
     // closing windows in a loop) can linger in the toplevel list with no class; skip them.
     readonly property list<var> unpinnedWindows: Hyprland.toplevels.values.filter(t => t.lastIpcObject?.class && !pinnedEntries.some(e => matches(t, e)))
+
+    function appName(toplevel: var): string {
+        const cls = toplevel.lastIpcObject?.class ?? "";
+        return DesktopEntries.heuristicLookup(cls)?.name ?? cls;
+    }
+
+    // ── Hover tooltip / right-click menu (one popup, two modes) ─────────────
+    function hoverIcon(item: Item, hovering: bool, entry: var, windows: list<var>, label: string): void {
+        if (hovering) {
+            hideTimer.stop();
+            if (popup.mode === "menu" && popup.visible)
+                return;
+            tooltipTimer.pending = { item, entry, windows, label };
+            tooltipTimer.restart();
+        } else {
+            tooltipTimer.stop();
+            if (popup.mode === "tooltip")
+                hideTimer.restart();
+        }
+    }
+
+    function openMenu(item: Item, entry: var, windows: list<var>, label: string): void {
+        tooltipTimer.stop();
+        hideTimer.stop();
+        popup.show("menu", item, entry, windows, label);
+    }
+
+    Timer {
+        id: tooltipTimer
+
+        property var pending
+        interval: 500
+        onTriggered: popup.show("tooltip", pending.item, pending.entry, pending.windows, pending.label)
+    }
+
+    Timer {
+        id: hideTimer
+
+        interval: 250
+        onTriggered: if (!popupHover.containsMouse) popup.target = null
+    }
+
+    PopupWindow {
+        id: popup
+
+        property Item target: null
+        property string mode: "tooltip"
+        property var entry: null
+        property list<var> windows: []
+        property string label
+
+        function show(m: string, item: Item, e: var, ws: list<var>, l: string): void {
+            mode = m;
+            entry = e;
+            windows = ws;
+            label = l;
+            target = item;
+        }
+
+        anchor.window: QsWindow.window
+        anchor.item: target
+        anchor.edges: Edges.Top
+        anchor.gravity: Edges.Top
+        anchor.margins.bottom: Appearance.padding.small
+        visible: target !== null
+        color: "transparent"
+        implicitWidth: popupContent.implicitWidth + Appearance.padding.normal * 2
+        implicitHeight: popupContent.implicitHeight + Appearance.padding.normal * 2
+
+        HL.HyprlandFocusGrab {
+            active: popup.visible && popup.mode === "menu"
+            windows: [popup]
+            onCleared: popup.target = null
+        }
+
+        StyledRect {
+            anchors.fill: parent
+            radius: Appearance.rounding.normal
+            color: Colours.palette.m3surfaceContainer
+            border.width: 1
+            border.color: Colours.palette.m3outlineVariant
+
+            MouseArea {
+                id: popupHover
+
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+                onContainsMouseChanged: if (!containsMouse && popup.mode === "tooltip") hideTimer.restart()
+            }
+
+            ColumnLayout {
+                id: popupContent
+
+                anchors.centerIn: parent
+                spacing: Appearance.spacing.small
+
+                StyledText {
+                    text: popup.label
+                    font.weight: 500
+                }
+
+                // Tooltip: a live preview per window (click to focus)
+                RowLayout {
+                    visible: popup.mode === "tooltip" && popup.windows.length > 0
+                    spacing: Appearance.spacing.normal
+
+                    Repeater {
+                        model: popup.mode === "tooltip" ? popup.windows : []
+
+                        ColumnLayout {
+                            id: previewCol
+
+                            required property var modelData
+                            spacing: Appearance.spacing.small / 2
+
+                            ClippingWrapperRectangle {
+                                color: Colours.palette.m3surfaceContainerHigh
+                                radius: Appearance.rounding.small
+
+                                ScreencopyView {
+                                    captureSource: previewCol.modelData.wayland ?? null
+                                    live: visible
+                                    constraintSize.width: Config.dock.previewWidth
+                                    constraintSize.height: Config.dock.previewWidth * 0.6
+                                }
+
+                                StateLayer {
+                                    function onClicked(): void {
+                                        root.focusWindow(previewCol.modelData);
+                                        popup.target = null;
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                Layout.maximumWidth: Config.dock.previewWidth
+                                text: previewCol.modelData.title
+                                elide: Text.ElideRight
+                                font.pointSize: Appearance.font.size.small
+                                color: Colours.palette.m3outline
+                            }
+                        }
+                    }
+                }
+
+                // Menu
+                ColumnLayout {
+                    visible: popup.mode === "menu"
+                    spacing: 0
+
+                    MenuItem {
+                        icon: "add"
+                        text: qsTr("New window")
+                        visible: popup.entry !== null
+                        onClicked: Apps.launch(popup.entry)
+                    }
+
+                    MenuItem {
+                        icon: popup.entry && Config.dock.pinned.includes(popup.entry.id) ? "keep_off" : "keep"
+                        text: popup.entry && Config.dock.pinned.includes(popup.entry.id) ? qsTr("Unpin from taskbar") : qsTr("Pin to taskbar")
+                        visible: popup.entry !== null
+                        onClicked: root.setPinned(popup.entry, !Config.dock.pinned.includes(popup.entry.id))
+                    }
+
+                    MenuItem {
+                        icon: "close"
+                        text: popup.windows.length > 1 ? qsTr("Close all windows (%1)").arg(popup.windows.length) : qsTr("Close window")
+                        visible: popup.windows.length > 0
+                        onClicked: popup.windows.forEach(w => root.closeWindow(w))
+                    }
+                }
+            }
+        }
+    }
+
+    component MenuItem: Item {
+        id: menuItem
+
+        property string icon
+        property string text
+        signal clicked
+
+        Layout.fillWidth: true
+        implicitWidth: menuRow.implicitWidth + Appearance.padding.normal * 2
+        implicitHeight: menuRow.implicitHeight + Appearance.padding.small * 2
+
+        StateLayer {
+            radius: Appearance.rounding.small
+            function onClicked(): void {
+                popup.target = null;
+                menuItem.clicked();
+            }
+        }
+
+        RowLayout {
+            id: menuRow
+
+            anchors.left: parent.left
+            anchors.leftMargin: Appearance.padding.normal
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Appearance.spacing.normal
+
+            MaterialIcon {
+                text: menuItem.icon
+                color: Colours.palette.m3onSurfaceVariant
+            }
+
+            StyledText {
+                text: menuItem.text
+            }
+        }
+    }
 
     // No background of its own: the frame (Border.qml) paints this strip, so the bar is part of it.
     Item {
@@ -155,6 +411,8 @@ Item {
 
         // ── Centre: pinned apps + other open windows ─────────────────────────
         RowLayout {
+            id: pinnedRow
+
             anchors.centerIn: parent
             spacing: Appearance.spacing.small
 
@@ -162,16 +420,23 @@ Item {
                 model: root.pinnedEntries
 
                 DockIcon {
+                    id: pinnedIcon
+
                     required property DesktopEntry modelData
+                    readonly property DesktopEntry pinnedEntry: modelData  // found by reorderPinned
 
                     iconSource: Quickshell.iconPath(modelData?.icon ?? "", "image-missing")  // null while desktop files reload
                     label: modelData?.name ?? ""
                     windows: root.windowsOf(modelData)
                     minimized: windows.length > 0 && windows.every(w => root.isMinimized(w))
+                    urgent: windows.some(w => Hyprland.isUrgent(w))
+                    draggable: true
                     onActivated: windows.length > 0 ? root.activate(windows) : Apps.launch(modelData)
                     onLaunchNew: Apps.launch(modelData)
-                    onTogglePin: root.setPinned(modelData, false)
+                    onMenuRequested: root.openMenu(pinnedIcon, modelData, windows, label)
                     onCycle: delta => root.cycle(windows, delta)
+                    onHoverChanged: hovering => root.hoverIcon(pinnedIcon, hovering, modelData, windows, label)
+                    onDropped: pos => root.reorderPinned(modelData, pos)
                 }
             }
 
@@ -181,20 +446,24 @@ Item {
                 model: root.unpinnedWindows
 
                 DockIcon {
+                    id: unpinnedIcon
+
                     required property var modelData
 
                     iconSource: Icons.getAppIcon(modelData.lastIpcObject?.class ?? "", "image-missing")
-                    label: DesktopEntries.heuristicLookup(modelData.lastIpcObject?.class ?? "")?.name ?? modelData.lastIpcObject?.class ?? ""
+                    label: root.appName(modelData)
                     windows: [modelData]
                     minimized: root.isMinimized(modelData)
+                    urgent: Hyprland.isUrgent(modelData)
                     onActivated: root.activate([modelData])
                     onLaunchNew: root.focusWindow(modelData)
-                    onTogglePin: root.setPinned(DesktopEntries.heuristicLookup(modelData.lastIpcObject?.class ?? ""), true)
+                    onMenuRequested: root.openMenu(unpinnedIcon, DesktopEntries.heuristicLookup(modelData.lastIpcObject?.class ?? ""), [modelData], label)
+                    onHoverChanged: hovering => root.hoverIcon(unpinnedIcon, hovering, null, [modelData], label)
                 }
             }
         }
 
-        // ── Right: tray, status, clock, power ────────────────────────────────
+        // ── Right: tray, status, clock, power, show desktop ──────────────────
         RowLayout {
             anchors.right: parent.right
             anchors.rightMargin: Config.border.rounding
@@ -302,6 +571,21 @@ Item {
                     text: "power_settings_new"
                     color: Colours.palette.m3error
                     font.bold: true
+                }
+            }
+
+            // Show desktop (Windows' far-right sliver): parks this workspace's windows, click again restores
+            Clickable {
+                implicitWidth: Config.dock.height * 0.35
+                onClicked: root.showDesktop()
+
+                StyledRect {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    implicitWidth: 2
+                    implicitHeight: Config.dock.height * 0.5
+                    radius: 1
+                    color: root.parkedByShowDesktop.length > 0 ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
                 }
             }
         }

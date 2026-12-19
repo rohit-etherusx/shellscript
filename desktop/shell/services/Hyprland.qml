@@ -22,6 +22,12 @@ Singleton {
     readonly property HyprlandMonitor focusedMonitor: Hyprland.focusedMonitor
 
     readonly property int activeWsId: focusedWorkspace?.id ?? 1
+    // Addresses (no 0x) of windows that asked for attention; cleared when they get focus
+    property var urgent: ({})
+
+    function isUrgent(toplevel: var): bool {
+        return !!urgent[toplevel.address];
+    }
     readonly property string kbLayout: kbLayoutFull.slice(0, 2).toLowerCase()
     property string kbLayoutFull: "?"
 
@@ -38,6 +44,15 @@ Singleton {
 
         function onRawEvent(event: HyprlandEvent): void {
             const n = event.name;
+            if (n === "urgent") {
+                root.urgent = Object.assign({}, root.urgent, { [event.data]: true });
+                return;
+            }
+            if (n === "activewindowv2" && root.urgent[event.data]) {
+                const u = Object.assign({}, root.urgent);
+                delete u[event.data];
+                root.urgent = u;
+            }
             if (n.endsWith("v2"))
                 return;
 

@@ -7,20 +7,29 @@ import QtQuick.Layouts
 
 // One dock entry: icon and a dot per open window (max 3). Running apps expand
 // to show their name next to the icon, like a classic taskbar button.
-// Left click: focus / minimize / cycle (see Dock.activate). Scroll: cycle windows.
+// Left: Dock.activate. Right: menu. Middle: new window. Scroll: cycle windows.
+// Hover: tooltip with previews. Drag left/right: reorder (pinned apps).
 Item {
     id: root
 
     property string iconSource
     property list<var> windows
     property bool minimized  // every window is parked on special:minimized
+    property bool urgent     // a window asked for attention
     property string label
+    property bool draggable
     readonly property bool expanded: windows.length > 0 && label !== ""
+
+    // true from the first real movement until the click that ends the press has been swallowed
+    property bool dragging
+    property point pressPos
 
     signal activated
     signal launchNew
-    signal togglePin
+    signal menuRequested
     signal cycle(int delta)
+    signal hoverChanged(bool hovering)
+    signal dropped(point windowPos)  // release position in window coordinates
 
     implicitWidth: Config.dock.iconSize + Appearance.padding.small * 2 + (expanded ? name.width + Appearance.spacing.small + Appearance.padding.small : 0)
     implicitHeight: Config.dock.height
@@ -35,21 +44,49 @@ Item {
     }
 
     StyledRect {
+        id: pill
+
         anchors.fill: parent
         anchors.topMargin: Appearance.padding.smaller
         anchors.bottomMargin: Appearance.padding.smaller
         radius: Appearance.rounding.normal
         color: root.windows.some(w => w === Hyprland.activeToplevel) ? Colours.layer(Colours.palette.m3surfaceContainerHighest, 2) : "transparent"
 
+        // Attention: pulse the pill until the window gets focus
+        SequentialAnimation on color {
+            running: root.urgent
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            ColorAnimation { to: Colours.palette.m3tertiaryContainer; duration: 500 }
+            ColorAnimation { to: "transparent"; duration: 500 }
+        }
+
         StateLayer {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
             function onClicked(event): void {
+                if (root.dragging) {
+                    root.dragging = false;  // the click that ends a drag
+                    return;
+                }
                 if (event.button === Qt.RightButton)
-                    root.togglePin();
+                    root.menuRequested();
                 else if (event.button === Qt.MiddleButton)
                     root.launchNew();
                 else
                     root.activated();
+            }
+            onPressed: event => root.pressPos = Qt.point(event.x, event.y)
+            onPositionChanged: event => {
+                if (root.draggable && pressed && (event.buttons & Qt.LeftButton) && Math.abs(event.x - root.pressPos.x) > 12)
+                    root.dragging = true;
+            }
+            onReleased: event => {
+                if (!root.dragging)
+                    return;
+                root.dropped(mapToItem(null, event.x, event.y));
+                // `clicked` fires right after `released` when the pointer is still inside;
+                // otherwise clear the flag ourselves.
+                Qt.callLater(() => root.dragging = false);
             }
             onWheel: event => root.windows.length > 1 && root.cycle(event.angleDelta.y > 0 ? -1 : 1)
         }
@@ -61,11 +98,11 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: Appearance.padding.small
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -2
         implicitSize: Config.dock.iconSize
         source: root.iconSource
-        scale: hover.containsMouse ? 1.12 : 1
         opacity: root.minimized ? 0.4 : 1
+        // Grow on hover only for bare icons; an expanded button would scale into its label
+        scale: hover.containsMouse && !root.expanded ? 1.12 : 1
 
         Behavior on scale {
             NumberAnimation {
@@ -99,12 +136,13 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
+        onContainsMouseChanged: root.hoverChanged(containsMouse)
     }
 
     Row {
         anchors.horizontalCenter: icon.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
+        anchors.bottomMargin: 1
         spacing: 3
 
         Repeater {

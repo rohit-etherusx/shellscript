@@ -295,10 +295,11 @@ part of the repo.
 | To change | Do this |
 |---|---|
 | **Pinned apps** | Right-click apps on the taskbar, or edit `dock.pinned` in `~/.config/shellscape/shell.json` (a list of `.desktop` file names without the extension) |
-| **Taskbar clicks** | Left: raise the app (switches workspace, restores if minimized); on the focused window: minimize, or cycle when the app has several windows. Scroll: cycle windows. Middle: new window. Right: pin / unpin |
+| **Taskbar clicks** | Left: raise the app (switches workspace, restores if minimized); on the focused window: minimize, or cycle when the app has several windows. Scroll: cycle windows. Middle: new window. Right: menu (new window, pin/unpin, close). Hover: live previews, click one to focus. Drag a pinned app left/right to reorder. Apps asking for attention pulse. The thin bar at the far right is "show desktop": parks every window of the workspace, click again to bring them back |
 | **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`. For the terminal, put its `.desktop` name first in `~/.config/xdg-terminals.list` (e.g. `org.gnome.Ptyxis.desktop:new-window`; the `:new-window` makes Ptyxis open a window instead of a tab), or pin one with `V.terminal = "foot"` |
 | **Keyboard layout** | `V.kbLayout = "de"` (and `V.kbVariant`) in the same file |
 | **Night light** | It warms the screen after sunset. Turn it off with `V.nightLight = false` in the same file |
+| **Frame thickness** | `border.thickness` in `~/.config/shellscape/shell.json` (default 9 px) plus `V.windowGapsOut` in `hypr-vars.lua` (default 9) |
 | **Gaps, blur, rounding, opacity, cursor** | Copy the variable from [`config/hypr/variables.lua`](config/hypr/variables.lua) into `hypr-vars.lua` and change it |
 | **Monitors** | e.g. `hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })` in `~/.config/shellscape/hypr-user.lua` |
 | **Your own keybinds** | `hl.bind("Super + G", hl.dsp.exec_cmd("gimp"))` in `hypr-user.lua` |
