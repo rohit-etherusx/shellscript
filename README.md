@@ -299,6 +299,7 @@ part of the repo.
 | **Default apps** (Super+T/B/E/C) | Add lines to `~/.config/shellscape/hypr-vars.lua`, e.g. `V.browser = "brave-browser"`. For the terminal, put its `.desktop` name first in `~/.config/xdg-terminals.list` (e.g. `org.gnome.Ptyxis.desktop:new-window`; the `:new-window` makes Ptyxis open a window instead of a tab), or pin one with `V.terminal = "foot"` |
 | **Keyboard layout** | `V.kbLayout = "de"` (and `V.kbVariant`) in the same file |
 | **Night light** | It warms the screen after sunset. Turn it off with `V.nightLight = false` in the same file |
+| **Screen timeout** | Never by default: the screen stays on and the laptop does not suspend when idle; only the 3-minute lock stays. Uncomment the two listeners in [`config/hypr/hypridle.conf`](config/hypr/hypridle.conf) to bring them back |
 | **Frame thickness** | `border.thickness` in `~/.config/shellscape/shell.json` (default 9 px) plus `V.windowGapsOut` in `hypr-vars.lua` (default 9) |
 | **Gaps, blur, rounding, opacity, cursor** | Copy the variable from [`config/hypr/variables.lua`](config/hypr/variables.lua) into `hypr-vars.lua` and change it |
 | **Monitors** | e.g. `hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })` in `~/.config/shellscape/hypr-user.lua` |
