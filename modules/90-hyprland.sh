@@ -42,5 +42,9 @@ if ! grep -q '^V.browser' "$VARS"; then
     if need_cmd "$b"; then echo "V.browser = \"$b\"" >>"$VARS"; ok "Super+B → $b (edit $VARS to change)"; break; fi
   done
 fi
+# Per-machine Hyprland hook (loads hypr-docked.lua when present) and the docked-mode script.
+# Copied, not linked: the user edits this one per machine.
+[[ -e "$HOME/.config/shellscape/hypr-user.lua" ]] || cp "$CONFIG_DIR/shellscape/hypr-user.lua" "$HOME/.config/shellscape/hypr-user.lua"
+link_dotfile "$CONFIG_DIR/shellscape/docked.sh" "$HOME/.local/bin/docked.sh"
 (cd /tmp && Hyprland --verify-config -c "$HOME/.config/hypr/hyprland.lua" 2>&1 | grep -q '^config ok') \
   && ok "Hyprland config verified" || die "Hyprland rejected config/hypr/hyprland.lua (run: Hyprland --verify-config -c ~/.config/hypr/hyprland.lua)"

@@ -8,7 +8,7 @@ import qs.modules.bar
 import qs.modules.dock
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
+import Quickshell.Hyprland as HL
 import QtQuick
 import QtQuick.Effects
 
@@ -64,7 +64,36 @@ Variants {
                 }
             }
 
-            HyprlandFocusGrab {
+            // Self-heal: after a scale/mode change (e.g. docking to a TV) the compositor
+            // sometimes never re-configures this full-screen layer, so it keeps the old
+            // size and the taskbar ends up below the visible area. If the window and the
+            // monitor's logical size disagree twice in a row, reload the shell.
+            Timer {
+                property int strikes
+
+                interval: 2000
+                running: true
+                repeat: true
+                onTriggered: {
+                    const m = Hyprland.monitorFor(scope.modelData)?.lastIpcObject;
+                    if (!m || !m.scale)
+                        return;
+                    const rotated = m.transform % 2 === 1;
+                    const lw = Math.round((rotated ? m.height : m.width) / m.scale);
+                    const lh = Math.round((rotated ? m.width : m.height) / m.scale);
+                    if (Math.abs(lw - win.width) > 1 || Math.abs(lh - win.height) > 1) {
+                        if (++strikes >= 2) {
+                            console.warn(`[drawers] ${scope.modelData.name}: window ${win.width}x${win.height} but monitor is ${lw}x${lh}, reloading shell`);
+                            strikes = 0;
+                            Quickshell.reload(true);
+                        }
+                    } else {
+                        strikes = 0;
+                    }
+                }
+            }
+
+            HL.HyprlandFocusGrab {
                 active: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || visibilities.overview
                 windows: [win]
                 onCleared: {

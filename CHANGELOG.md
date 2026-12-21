@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Shell watchdog: `shellscape shell -d` restarts the shell when it crashes (gives up after 5 crashes in a row); no crash-reporter window on supervised restarts.
+- Self-heal: the drawers window reloads itself when its size no longer matches the monitor (dock vanished after docked-mode scale changes).
+- Dock crash fix: a window closed during the tooltip delay no longer leaves a destroyed toplevel in the preview list (segfault in the Repeater).
+- Game workspaces: every window opened on a workspace that holds Steam or a Steam game floats; tiling resumes when Steam leaves.
+- Docked mode script (`config/shellscape/docked.sh`, installed to `~/.local/bin/docked.sh`) and the per-machine `hypr-user.lua` hook are in the repo.
+- Settings: Audio pane (output/input volume, mute, default device).
+- Dashboard: VRAM gauge next to the GPU gauge.
+
 ## v2.1.0 — 2026-12-20
 
 The taskbar release. Shellscape's bottom bar now does everything a desktop taskbar is

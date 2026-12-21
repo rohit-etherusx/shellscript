@@ -41,6 +41,27 @@ RowLayout {
         Layout.topMargin: root.padding
         Layout.bottomMargin: root.padding
 
+        value1: SystemUsage.gpuMemPerc
+        value2: SystemUsage.gpuMemPerc
+
+        label1: {
+            const fmt = SystemUsage.formatKib(SystemUsage.gpuMemUsed);
+            return `${+fmt.value.toFixed(1)}${fmt.unit}`;
+        }
+        label2: `${Math.round(SystemUsage.gpuMemPerc * 100)}%`
+
+        sublabel1: qsTr("VRAM")
+        sublabel2: {
+            const fmt = SystemUsage.formatKib(SystemUsage.gpuMemTotal);
+            return qsTr("of %1%2").arg(+fmt.value.toFixed(0)).arg(fmt.unit);
+        }
+    }
+
+    Resource {
+        Layout.alignment: Qt.AlignVCenter
+        Layout.topMargin: root.padding
+        Layout.bottomMargin: root.padding
+
         primary: true
 
         value1: Math.min(1, SystemUsage.cpuTemp / 90)

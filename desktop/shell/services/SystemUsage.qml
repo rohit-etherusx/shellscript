@@ -12,6 +12,9 @@ Singleton {
     property string gpuType: "NONE"
     property real gpuPerc
     property real gpuTemp
+    property real gpuMemUsed
+    property real gpuMemTotal
+    readonly property real gpuMemPerc: gpuMemTotal > 0 ? gpuMemUsed / gpuMemTotal : 0
     property real memUsed
     property real memTotal
     readonly property real memPerc: memTotal > 0 ? memUsed / memTotal : 0
@@ -151,20 +154,26 @@ Singleton {
     Process {
         id: gpuUsage
 
-        command: root.gpuType === "GENERIC" ? ["sh", "-c", "cat /sys/class/drm/card*/device/gpu_busy_percent"] : root.gpuType === "NVIDIA" ? ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"] : ["echo"]
+        // GENERIC: one line per card: "<busy %> <vram used bytes> <vram total bytes>"
+        command: root.gpuType === "GENERIC" ? ["sh", "-c", "for d in /sys/class/drm/card*/device; do [ -e $d/gpu_busy_percent ] && echo \"$(cat $d/gpu_busy_percent) $(cat $d/mem_info_vram_used 2>/dev/null || echo 0) $(cat $d/mem_info_vram_total 2>/dev/null || echo 0)\"; done"] : root.gpuType === "NVIDIA" ? ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"] : ["echo"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (root.gpuType === "GENERIC") {
-                    const percs = text.trim().split("\n");
-                    const sum = percs.reduce((acc, d) => acc + parseInt(d, 10), 0);
-                    root.gpuPerc = sum / percs.length / 100;
+                    const cards = text.trim().split("\n").map(l => l.split(" ").map(n => parseInt(n, 10) || 0));
+                    root.gpuPerc = cards.reduce((acc, c) => acc + c[0], 0) / cards.length / 100;
+                    root.gpuMemUsed = cards.reduce((acc, c) => acc + c[1], 0) / 1024;
+                    root.gpuMemTotal = cards.reduce((acc, c) => acc + c[2], 0) / 1024;
                 } else if (root.gpuType === "NVIDIA") {
-                    const [usage, temp] = text.trim().split(",");
+                    const [usage, temp, memUsed, memTotal] = text.trim().split(",");
                     root.gpuPerc = parseInt(usage, 10) / 100;
                     root.gpuTemp = parseInt(temp, 10);
+                    root.gpuMemUsed = parseInt(memUsed, 10) * 1024;
+                    root.gpuMemTotal = parseInt(memTotal, 10) * 1024;
                 } else {
                     root.gpuPerc = 0;
                     root.gpuTemp = 0;
+                    root.gpuMemUsed = 0;
+                    root.gpuMemTotal = 0;
                 }
             }
         }
