@@ -28,6 +28,20 @@ Singleton {
 
     readonly property bool muted: !!sink?.audio?.muted
     readonly property real volume: sink?.audio?.volume ?? 0
+    readonly property bool sourceMuted: !!source?.audio?.muted
+    readonly property real sourceVolume: source?.audio?.volume ?? 0
+
+    function setMuted(node: PwNode, muted: bool): void {
+        if (node?.ready && node?.audio)
+            node.audio.muted = muted;
+    }
+
+    function setSourceVolume(newVolume: real): void {
+        if (source?.ready && source?.audio) {
+            source.audio.muted = false;
+            source.audio.volume = Math.max(0, Math.min(1, newVolume));
+        }
+    }
 
     function setVolume(newVolume: real): void {
         if (sink?.ready && sink?.audio) {

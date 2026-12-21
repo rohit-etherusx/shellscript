@@ -188,6 +188,9 @@ Item {
         property string mode: "tooltip"
         property var entry: null
         property list<var> windows: []
+        // `windows` is a snapshot from hover time; a window closed before the tooltip delay
+        // leaves a destroyed toplevel in it, and that segfaults the Repeater (shell crash).
+        readonly property list<var> liveWindows: windows.filter(w => Hyprland.toplevels.values.includes(w))
         property string label
 
         function show(m: string, item: Item, e: var, ws: list<var>, l: string): void {
@@ -243,11 +246,11 @@ Item {
 
                 // Tooltip: a live preview per window (click to focus)
                 RowLayout {
-                    visible: popup.mode === "tooltip" && popup.windows.length > 0
+                    visible: popup.mode === "tooltip" && popup.liveWindows.length > 0
                     spacing: Appearance.spacing.normal
 
                     Repeater {
-                        model: popup.mode === "tooltip" ? popup.windows : []
+                        model: popup.mode === "tooltip" ? popup.liveWindows : []
 
                         ColumnLayout {
                             id: previewCol
@@ -306,9 +309,9 @@ Item {
 
                     MenuItem {
                         icon: "close"
-                        text: popup.windows.length > 1 ? qsTr("Close all windows (%1)").arg(popup.windows.length) : qsTr("Close window")
-                        visible: popup.windows.length > 0
-                        onClicked: popup.windows.forEach(w => root.closeWindow(w))
+                        text: popup.liveWindows.length > 1 ? qsTr("Close all windows (%1)").arg(popup.liveWindows.length) : qsTr("Close window")
+                        visible: popup.liveWindows.length > 0
+                        onClicked: popup.liveWindows.forEach(w => root.closeWindow(w))
                     }
                 }
             }

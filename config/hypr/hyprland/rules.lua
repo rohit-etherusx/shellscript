@@ -48,6 +48,25 @@ rule({ title = "Picture(-| )in(-| )[Pp]icture" }, {
 rule({ title = "^$", class = "steam" }, { rounding = 10 })
 float({ title = "Friends List", class = "steam" })
 rule({ class = "steam_app_[0-9]+" }, { immediate = true, idle_inhibit = "always" })  -- Tearing + no idle in games
+-- Game workspaces: wherever Steam (or a Steam game) lives, tiling is off. Every window that
+-- opens on such a workspace floats, so the game is left alone. Tracked at runtime: a static
+-- `match = { workspace = N }` rule is not honoured by Hyprland 0.57, so float on open instead.
+local gameWorkspaces = {}
+local function isSteam(w) local c = w.class or ""; return c == "steam" or c:match("^steam_app_%d+$") ~= nil end
+local function updateGameWorkspaces()
+    gameWorkspaces = {}
+    for _, w in ipairs(hl.get_windows()) do
+        if isSteam(w) and w.workspace and w.workspace.id then gameWorkspaces[w.workspace.id] = true end
+    end
+end
+hl.on("window.open", function(w)
+    if isSteam(w) then updateGameWorkspaces() end
+    if w.workspace and gameWorkspaces[w.workspace.id] and not w.floating then
+        hl.dispatch(hl.dsp.window.float({ window = w }))
+    end
+end)
+hl.on("window.destroy", updateGameWorkspaces)  -- window.close still lists the closing window
+hl.on("window.move_to_workspace", updateGameWorkspaces)
 
 -- ATLauncher console
 float({ class = "com-atlauncher-App", title = "ATLauncher Console" })
