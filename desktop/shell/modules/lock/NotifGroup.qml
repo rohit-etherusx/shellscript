@@ -58,7 +58,7 @@ StyledRect {
                     source: Qt.resolvedUrl(root.image)
                     fillMode: Image.PreserveAspectCrop
                     cache: false
-                    asynchronous: true
+                    asynchronous: !root.image.startsWith("image://icon/") // theme icons on the GUI thread only, see ColouredIcon
                     width: Config.notifs.sizes.image
                     height: Config.notifs.sizes.image
                 }

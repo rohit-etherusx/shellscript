@@ -30,8 +30,8 @@ hl.on("hyprland.start", function()
     -- Resize and move windows based on matches (e.g. pip)
     hl.exec_cmd("shellscape resizer -d")
 
-    -- Start shell
-    hl.exec_cmd("shellscape shell -d")
+    -- Start shell (watchdog restarts it after a crash)
+    hl.exec_cmd("~/.config/quickshell/shellscape/assets/watchdog.sh")
 
     -- Idle daemon
     hl.exec_cmd("hypridle")

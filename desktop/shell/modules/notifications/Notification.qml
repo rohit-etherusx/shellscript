@@ -129,7 +129,7 @@ StyledRect {
                         source: Qt.resolvedUrl(root.modelData.image)
                         fillMode: Image.PreserveAspectCrop
                         cache: false
-                        asynchronous: true
+                        asynchronous: !root.modelData.image.startsWith("image://icon/") // theme icons on the GUI thread only, see ColouredIcon
                     }
                 }
             }

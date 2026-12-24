@@ -18,6 +18,19 @@ Scope {
         }
     }
 
+    // The shell died while locked: Hyprland keeps the session locked with no lock surface
+    // (black "lockscreen app died" screen). Take the lock back on start.
+    Process {
+        running: true
+        command: ["hyprctl", "locked"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "true")
+                    lock.locked = true;
+            }
+        }
+    }
+
     Pam {
         id: pam
 

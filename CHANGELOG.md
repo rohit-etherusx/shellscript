@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Shell watchdog: `shellscape shell -d` restarts the shell when it crashes (gives up after 5 crashes in a row); no crash-reporter window on supervised restarts.
+- Shell watchdog: `assets/watchdog.sh` in the shell dir restarts the shell when it crashes (gives up after 5 crashes in a row); no crash-reporter window on supervised restarts. Hyprland autostart, the restart keybinds and `shellscape shell -d` all use it, so it works without reinstalling the CLI.
+- Shell re-locks on start when Hyprland reports the session locked: a crash on the lock screen no longer leaves the black "lockscreen app died" screen.
+- Theme icons load on the GUI thread only: an async load racing a sync one inside KIconLoader segfaulted the shell at login.
 - Self-heal: the drawers window reloads itself when its size no longer matches the monitor (dock vanished after docked-mode scale changes).
 - Dock crash fix: a window closed during the tooltip delay no longer leaves a destroyed toplevel in the preview list (segfault in the Repeater).
 - Game workspaces: every window opened on a workspace that holds Steam or a Steam game floats; tiling resumes when Steam leaves.

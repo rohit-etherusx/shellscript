@@ -10,7 +10,8 @@ IconImage {
     property color sourceColour
     property url lastSource
 
-    asynchronous: true
+    // Theme icons load on the GUI thread only: KIconLoader is not thread-safe, and an async load
+    // racing a sync one (dock, launcher) segfaulted the shell at login.
 
     layer.enabled: true
     layer.effect: Colouriser {

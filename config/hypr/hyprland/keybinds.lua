@@ -28,7 +28,7 @@ bind("Super + I", global("controlCenter"))  -- Shellscape settings: network, blu
 bind("Super + L", global("lock"))
 
 -- Restore lock (restart the shell, then lock)
-bind("Super + Alt + L", exec("shellscape shell -d; sleep 1; qs -c shellscape ipc call lock lock"), locked)
+bind("Super + Alt + L", exec("~/.config/quickshell/shellscape/assets/watchdog.sh & sleep 1; qs -c shellscape ipc call lock lock"), locked)
 
 -- Brightness
 bind("XF86MonBrightnessUp", global("brightnessUp"), locked)
@@ -46,7 +46,7 @@ bind("XF86AudioStop", global("mediaStop"), locked)
 
 -- Kill/restart the shell
 bind("Ctrl + Super + Shift + R", exec("qs -c shellscape kill"), { release = true })
-bind("Ctrl + Super + Alt + R", exec("qs -c shellscape kill; shellscape shell -d"), { release = true })
+bind("Ctrl + Super + Alt + R", exec("qs -c shellscape kill; ~/.config/quickshell/shellscape/assets/watchdog.sh"), { release = true })
 
 -- ## Workspaces (grouped in tens: Super+N = workspace N of the current group,
 -- Ctrl+Super+N = same slot in group N). Replaces Caelestia's wsaction.fish.

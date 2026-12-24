@@ -1,7 +1,6 @@
 import QtQuick
 
 Item {
-    property alias asynchronous: image.asynchronous
     property alias status: image.status
     property alias mipmap: image.mipmap
     property alias backer: image
@@ -12,11 +11,14 @@ Item {
     property url source
 
     onSourceChanged: {
-        if (source?.toString().startsWith("image://icon/"))
+        if (source?.toString().startsWith("image://icon/")) {
             // Directly skip the path prop and treat like a normal Image component
+            image.asynchronous = false; // theme icons on the GUI thread only, see ColouredIcon
             image.source = source;
-        else if (source)
+        } else if (source) {
+            image.asynchronous = true;
             image.path = source;
+        }
     }
 
     implicitWidth: implicitSize
