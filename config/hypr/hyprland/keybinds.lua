@@ -97,7 +97,7 @@ bind("Ctrl + Alt + Tab", d.group.next(), rep)
 bind("Ctrl + Shift + Alt + Tab", d.group.prev(), rep)
 bind("Super + Comma", d.group.toggle())
 bind("Super + U", d.window.move({ out_of_group = true }))
-bind("Super + Shift + Comma", d.group.lock_active({ action = "toggle" }))
+bind("Super + Shift + Comma", d.group.lock({ action = "toggle" }))
 
 -- Window actions
 for key, dir in pairs({ left = "left", right = "right", up = "up", down = "down" }) do
