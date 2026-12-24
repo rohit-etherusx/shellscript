@@ -1,19 +1,9 @@
 -- Everything lives in the "global" submap, like Caelestia's keybinds.conf:
--- Hyprland only allows the catch-all bind (launcherInterrupt) inside a submap.
+-- Hyprland 0.57 handles the Super tap in Lua (see the end of this file), everything else is binds.
 hl.define_submap("global", function()
 local d = hl.dsp
-local launcherInterrupt = hl.dsp.global("shellscape:launcherInterrupt")
 
--- Tapping Super alone opens the launcher; any Super shortcut must cancel that first.
--- (The catch-all below only fires for keys that have no bind of their own.)
--- Done as a second plain bind on the same keys, not a Lua wrapper function:
--- function binds run on key press AND release, which launched apps twice.
-local function bind(keys, dsp, opts)
-    if keys:find("Super") and not (opts and opts.mouse) and keys ~= "Super + Super_L" then
-        hl.bind(keys, launcherInterrupt)
-    end
-    hl.bind(keys, dsp, opts)
-end
+local function bind(keys, dsp, opts) hl.bind(keys, dsp, opts) end
 local function exec(cmd) return d.exec_cmd(cmd) end
 local function app(cmd) return d.exec_cmd("app2unit -- " .. cmd) end
 local function global(name) return d.global("shellscape:" .. name) end
@@ -21,14 +11,13 @@ local locked = { locked = true }
 local rep = { repeating = true }
 
 -- ## Shell keybinds
--- Launcher: tap Super. Any other key/click while Super is held cancels it.
-bind("Super + Super_L", global("launcher"), { ignore_mods = true })
--- Hyprland 0.57 can't parse "Super + catchall" (it becomes a literal key), so the catch-all has
--- no modifier. Same effect: the shell only checks the interrupt between Super press and release.
-bind("catchall", global("launcherInterrupt"), { ignore_mods = true, non_consuming = true })
+-- Launcher: tap Super alone. Detected from raw key events (see superTap below): in Hyprland
+-- 0.57 a "Super + Super_L" bind never matches the Super press itself (the modifier is not set
+-- yet), so the old global-shortcut bind went nowhere. Any other key or click while Super is
+-- held cancels the tap.
 for _, k in ipairs({ "mouse:272", "mouse:273", "mouse:274", "mouse:275",
                      "mouse:276", "mouse:277", "mouse_up", "mouse_down" }) do
-    bind("Super + " .. k, global("launcherInterrupt"), { ignore_mods = true, non_consuming = true })
+    hl.bind("Super + " .. k, function() SuperTapCancel() end, { ignore_mods = true, non_consuming = true })
 end
 
 -- Misc
@@ -186,6 +175,20 @@ hl.bind("switch:off:Lid Switch", exec("sleep 1; rfkill unblock wlan"), locked)
 
 -- Testing
 bind("Super + Alt + F12", exec([[notify-send -u low -i dialog-information-symbolic 'Test notification' "Here's a really long message to test truncation and wrapping\nYou can middle click or flick this notification to dismiss it!" -a 'Shell' -A "Test1=I got it!" -A "Test2=Another action"]]), locked)
+end)
+
+-- Super tap: keycode 133 is Super_L (evdev KEY_LEFTMETA 125 + 8). A press arms the tap; any
+-- other key event, or a Super+mouse bind, disarms it; the Super release of an armed tap toggles
+-- the launcher. Event args: (keycode, time, pressed).
+local superArmed = false
+function SuperTapCancel() superArmed = false end
+hl.on("input.keyboard.key", function(keycode, _, pressed)
+    if keycode ~= 133 then superArmed = false; return end
+    if pressed == 1 then superArmed = true; return end
+    if superArmed then
+        superArmed = false
+        hl.dispatch(hl.dsp.exec_cmd("qs -c shellscape ipc call drawers toggle launcher"))
+    end
 end)
 
 -- Enter the submap at login and after every config reload (Hyprland resets it on reload).
