@@ -4,10 +4,10 @@ import Quickshell
 
 Singleton {
     property alias enabled: clock.enabled
-    readonly property date date: clock.date
-    readonly property int hours: clock.hours
-    readonly property int minutes: clock.minutes
-    readonly property int seconds: clock.seconds
+    readonly property date date: clock.date ?? new Date()
+    readonly property int hours: clock.hours ?? 0
+    readonly property int minutes: clock.minutes ?? 0
+    readonly property int seconds: clock.seconds ?? 0
 
     function format(fmt: string): string {
         return Qt.formatDateTime(clock.date, fmt);

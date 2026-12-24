@@ -14,7 +14,7 @@ Singleton {
     property bool appleDisplayPresent: false
 
     function getMonitorForScreen(screen: ShellScreen): var {
-        return monitors.find(m => m.modelData === screen);
+        return monitors.find(m => m.modelData === screen) ?? null;
     }
 
     function increaseBrightness(): void {

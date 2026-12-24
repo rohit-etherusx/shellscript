@@ -267,12 +267,12 @@ Item {
                                     live: visible
                                     constraintSize.width: Config.dock.previewWidth
                                     constraintSize.height: Config.dock.previewWidth * 0.6
-                                }
 
-                                StateLayer {
-                                    function onClicked(): void {
-                                        root.focusWindow(previewCol.modelData);
-                                        popup.target = null;
+                                    StateLayer {
+                                        function onClicked(): void {
+                                            root.focusWindow(previewCol.modelData);
+                                            popup.target = null;
+                                        }
                                     }
                                 }
                             }
