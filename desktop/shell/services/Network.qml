@@ -61,7 +61,12 @@ Singleton {
         running: true
         command: ["nmcli", "m"]
         stdout: SplitParser {
-            onRead: getNetworks.running = true
+            // Any NetworkManager event: refresh the list and the radio state (rfkill, the
+            // airplane key or nmcli from elsewhere flip Wi-Fi without the shell knowing).
+            onRead: {
+                getNetworks.running = true;
+                wifiStatusProc.running = true;
+            }
         }
     }
 

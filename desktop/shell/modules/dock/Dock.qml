@@ -362,7 +362,7 @@ Item {
 
         anchors.fill: parent
 
-        // ── Left: logo (dashboard) + workspaces ──────────────────────────────
+        // ── Left: logo (start menu: the app launcher) + workspaces ───────────
         RowLayout {
             anchors.left: parent.left
             anchors.leftMargin: Config.border.rounding
@@ -370,7 +370,7 @@ Item {
             spacing: Appearance.spacing.normal
 
             Clickable {
-                onClicked: root.toggle("dashboard")
+                onClicked: root.toggle("launcher")
 
                 ColouredIcon {
                     anchors.centerIn: parent

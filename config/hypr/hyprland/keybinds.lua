@@ -180,6 +180,10 @@ bind("Super + Alt + V", exec("pkill fuzzel || shellscape clipboard -d"))
 bind("Super + Period", exec("pkill fuzzel || shellscape emoji -p"))
 bind("Ctrl + Shift + Alt + V", exec([[sleep 0.5s && ydotool type -d 1 "$(cliphist list | head -1 | cliphist decode)"]]), locked)  -- Alternate paste
 
+-- Lid: this laptop's firmware soft-blocks Wi-Fi every time the lid opens ("rfkill: WLAN soft
+-- blocked" in the journal right after "Lid opened"). Unblock it; NetworkManager reconnects itself.
+hl.bind("switch:off:Lid Switch", exec("sleep 1; rfkill unblock wlan"), locked)
+
 -- Testing
 bind("Super + Alt + F12", exec([[notify-send -u low -i dialog-information-symbolic 'Test notification' "Here's a really long message to test truncation and wrapping\nYou can middle click or flick this notification to dismiss it!" -a 'Shell' -A "Test1=I got it!" -A "Test2=Another action"]]), locked)
 end)
