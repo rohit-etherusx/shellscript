@@ -20,11 +20,21 @@ Column {
     spacing: Appearance.spacing.large
 
     SessionButton {
+        id: lock
+
+        icon: "lock"
+        command: Config.session.commands.lock
+
+        KeyNavigation.down: logout
+    }
+
+    SessionButton {
         id: logout
 
         icon: "logout"
         command: Config.session.commands.logout
 
+        KeyNavigation.up: lock
         KeyNavigation.down: shutdown
 
         Connections {
@@ -95,8 +105,14 @@ Column {
         radius: Appearance.rounding.large
         color: button.activeFocus ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
 
-        Keys.onEnterPressed: Quickshell.execDetached(button.command)
-        Keys.onReturnPressed: Quickshell.execDetached(button.command)
+        // Close the popup too, so it is not still open after unlocking
+        function activate(): void {
+            Quickshell.execDetached(button.command);
+            root.visibilities.session = false;
+        }
+
+        Keys.onEnterPressed: activate()
+        Keys.onReturnPressed: activate()
         Keys.onEscapePressed: root.visibilities.session = false
         Keys.onPressed: event => {
             if (!Config.session.vimKeybinds)
@@ -126,7 +142,7 @@ Column {
             color: button.activeFocus ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
 
             function onClicked(): void {
-                Quickshell.execDetached(button.command);
+                button.activate();
             }
         }
 
