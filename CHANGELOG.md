@@ -6,6 +6,7 @@
 - Shell re-locks on start when Hyprland reports the session locked: a crash on the lock screen no longer leaves the black "lockscreen app died" screen.
 - Theme icons load on the GUI thread only: an async load racing a sync one inside KIconLoader segfaulted the shell at login.
 - Idle lock off: nothing happens on idle. The power popup has a Lock button; suspend still locks.
+- Dock: the app row centres in the free space between the left and right groups, so the gaps on both sides stay equal.
 - Self-heal: the drawers window reloads itself when its size no longer matches the monitor (dock vanished after docked-mode scale changes).
 - Dock crash fix: a window closed during the tooltip delay no longer leaves a destroyed toplevel in the preview list (segfault in the Repeater).
 - Game workspaces: every window opened on a workspace that holds Steam or a Steam game floats; tiling resumes when Steam leaves.

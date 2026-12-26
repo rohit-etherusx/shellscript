@@ -364,6 +364,8 @@ Item {
 
         // ── Left: logo (start menu: the app launcher) + workspaces ───────────
         RowLayout {
+            id: leftRow
+
             anchors.left: parent.left
             anchors.leftMargin: Config.border.rounding
             anchors.verticalCenter: parent.verticalCenter
@@ -417,6 +419,9 @@ Item {
             id: pinnedRow
 
             anchors.centerIn: parent
+            // Centre in the free space between the side groups, not on the screen: the right
+            // group is wider, so a screen-centred row sits visibly closer to it.
+            anchors.horizontalCenterOffset: (leftRow.width - rightRow.width) / 2
             spacing: Appearance.spacing.small
 
             Repeater {
@@ -468,6 +473,8 @@ Item {
 
         // ── Right: tray, status, clock, power, show desktop ──────────────────
         RowLayout {
+            id: rightRow
+
             anchors.right: parent.right
             anchors.rightMargin: Config.border.rounding
             anchors.verticalCenter: parent.verticalCenter
